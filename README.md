@@ -2,7 +2,7 @@
 
 A small, complete WordPress theme for an outdoor contractor (decks, fences, patios).
 
-**This is a demo, built with Claude Code by a computer science student. It is not client work.** Thornlake Outdoor Works, its towns, its projects and its contact details are invented. There are no reviews and no performance claims about the business.
+**This is a demo project by Muhammad Abdullah, a computer science student at NUST, Islamabad. It is not client work.** Thornlake Outdoor Works, its towns, its projects and its contact details are invented. There are no reviews and no performance claims about the business.
 
 **[Open the live demo in your browser](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/WebDesigner786/wp-one-layout/main/blueprint.json)** (WordPress's own Playground; nothing to install, loads in up to a minute).
 
