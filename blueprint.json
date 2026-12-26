@@ -1,0 +1,42 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "meta": {
+    "title": "Thornlake: one master layout (demo theme)",
+    "author": "WebDesigner786",
+    "description": "Installs the Thornlake theme and seeds an invented outdoor contractor's website."
+  },
+  "landingPage": "/",
+  "preferredVersions": {
+    "php": "8.3",
+    "wp": "latest"
+  },
+  "steps": [
+    {
+      "step": "mkdir",
+      "path": "/wordpress/wp-content/mu-plugins"
+    },
+    {
+      "step": "writeFile",
+      "path": "/wordpress/wp-content/mu-plugins/playground-404.php",
+      "data": "<?php\n// Playground only: its server sets PHP_SELF to the requested path, so WordPress shows the home page instead of a 404.\n// Real Apache or Nginx hosting sets PHP_SELF to /index.php and does not need this.\nif ( isset( $_SERVER['SCRIPT_NAME'] ) && '/index.php' === substr( $_SERVER['SCRIPT_NAME'], -10 ) ) {\n\t$_SERVER['PHP_SELF'] = $_SERVER['SCRIPT_NAME'];\n}\n"
+    },
+    {
+      "step": "installTheme",
+      "themeData": {
+        "resource": "git:directory",
+        "url": "https://github.com/WebDesigner786/wp-one-layout",
+        "ref": "main",
+        "refType": "branch",
+        "path": "theme/thornlake"
+      },
+      "options": {
+        "activate": true,
+        "targetFolderName": "thornlake"
+      }
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php require '/wordpress/wp-load.php'; require get_template_directory() . '/demo/seed.php';"
+    }
+  ]
+}
