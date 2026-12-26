@@ -4,6 +4,8 @@ A small, complete WordPress theme for an outdoor contractor (decks, fences, pati
 
 **This is a demo, built with Claude Code by a computer science student. It is not client work.** Thornlake Outdoor Works, its towns, its projects and its contact details are invented. There are no reviews and no performance claims about the business.
 
+**[Open the live demo in your browser](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/WebDesigner786/wp-one-layout/main/blueprint.json)** (WordPress's own Playground; nothing to install, loads in up to a minute).
+
 ![Home page](docs/screenshots/home-1280.png)
 
 ## The problem it solves
@@ -48,7 +50,7 @@ npm start            # picks a free port; or: npm start -- 9400
 
 The terminal prints the address. The local admin login is `admin` / `password`. The first start downloads WordPress and can take a few minutes. Press Ctrl+C to stop. Nothing is kept: every start is a fresh site.
 
-### In the browser, once this repository is public
+### In the browser
 
 `blueprint.json` installs the theme from `github.com/WebDesigner786/wp-one-layout` and fills in the demo pages:
 
@@ -56,7 +58,7 @@ The terminal prints the address. The local admin login is `admin` / `password`. 
 https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/WebDesigner786/wp-one-layout/main/blueprint.json
 ```
 
-This has **not** been tried yet, because the repository is not published. The blueprint logs the visitor in as the demo administrator there, so the "Add a town" form can be tried (the local start does not log you in). Locally, `scripts/playground.mjs` runs the same blueprint with one step changed: the theme folder is mounted and activated instead of downloaded from GitHub. Playground sends no real email, so the form stores requests but mails nothing there.
+Tried on 27 December 2026 in Chrome on Windows: menu, town page, redirect, "not found" page, a sent form and the "Add a town" screen worked. The blueprint logs the visitor in as the demo administrator there, so the "Add a town" form can be tried (the local start does not log you in). Locally, `scripts/playground.mjs` runs the same blueprint with one step changed: the theme folder is mounted and activated instead of downloaded from GitHub. Playground sends no real email, so the form stores requests but mails nothing there.
 
 The blueprint also writes a few lines of Playground-only code: Playground sets `PHP_SELF` to the requested address, which makes WordPress show the home page where it should show "not found". Normal hosting does not need it.
 
@@ -100,7 +102,7 @@ Read the performance score as low. The server was WordPress in WebAssembly with 
 - **Hosting:** never installed on a real host (Apache or Nginx with PHP and MySQL). It has only run in Playground, with SQLite.
 - **The request limit on MySQL:** tested on SQLite only. It relies on `INSERT IGNORE` and the unique key on option names.
 - **Email delivery:** never tested. The test captures the message before it is sent; a real site needs SMTP set up.
-- **The browser link:** the playground.wordpress.net address above has not been tried.
+- **The browser link:** tried in Chrome on Windows only, not on a phone.
 - The menu is a list in code (filter `thornlake_nav_items`), not the WordPress Menus screen.
 - No translation files (`.pot`), although strings are wrapped for translation.
 - No automated accessibility check beyond Lighthouse, and no screen reader or Safari/Firefox testing.
