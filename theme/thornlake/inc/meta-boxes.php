@@ -23,6 +23,35 @@ function thornlake_art_choices() {
 }
 
 /**
+ * Town names for the project form, keyed by post ID.
+ *
+ * @return array<int,string>
+ */
+function thornlake_town_choices() {
+	$towns = get_posts(
+		array(
+			'post_type'      => 'thornlake_location',
+			'post_status'    => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+			'posts_per_page' => 200,
+			'orderby'        => 'title',
+			'order'          => 'ASC',
+		)
+	);
+	return wp_list_pluck( $towns, 'post_title', 'ID' );
+}
+
+/**
+ * The name of a project's town. Empty when no published town is linked.
+ *
+ * @param int|null $project_id Project ID, current post by default.
+ * @return string Display name (may contain HTML entities: print it with esc_html()).
+ */
+function thornlake_project_town( $project_id = null ) {
+	$town_id = (int) thornlake_field( 'town_id', $project_id );
+	return $town_id && 'publish' === get_post_status( $town_id ) ? wp_strip_all_tags( get_the_title( $town_id ) ) : '';
+}
+
+/**
  * Services offered, used by forms and town pages.
  *
  * @return array<string,string> Page slug => label.
@@ -73,9 +102,9 @@ function thornlake_fields( $post_type ) {
 			'description'    => $seo,
 		),
 		'thornlake_project'  => array(
-			'town'        => array(
+			'town_id'     => array(
 				'label' => __( 'Town', 'thornlake' ),
-				'type'  => 'text',
+				'type'  => 'town',
 			),
 			'service'     => array(
 				'label' => __( 'Service', 'thornlake' ),
@@ -135,6 +164,9 @@ function thornlake_sanitize_field( $value, $type ) {
 
 	$value = is_scalar( $value ) ? (string) $value : '';
 
+	if ( 'town' === $type ) {
+		return 'thornlake_location' === get_post_type( absint( $value ) ) ? absint( $value ) : 0;
+	}
 	if ( 'textarea' === $type ) {
 		return sanitize_textarea_field( $value );
 	}
@@ -193,11 +225,16 @@ function thornlake_render_meta_box( $post ) {
 
 		if ( 'textarea' === $field['type'] ) {
 			echo '<textarea class="widefat" rows="3" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '">' . esc_textarea( $value ) . '</textarea>';
-		} elseif ( 'art' === $field['type'] || 'service' === $field['type'] ) {
-			$choices = 'art' === $field['type'] ? thornlake_art_choices() : thornlake_services();
+		} elseif ( in_array( $field['type'], array( 'art', 'service', 'town' ), true ) ) {
+			$sources = array(
+				'art'     => 'thornlake_art_choices',
+				'service' => 'thornlake_services',
+				'town'    => 'thornlake_town_choices',
+			);
+			$choices = call_user_func( $sources[ $field['type'] ] );
 			echo '<select id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '"><option value="">' . esc_html__( 'Choose', 'thornlake' ) . '</option>';
 			foreach ( $choices as $slug => $label ) {
-				echo '<option value="' . esc_attr( $slug ) . '"' . selected( $value, $slug, false ) . '>' . esc_html( $label ) . '</option>';
+				echo '<option value="' . esc_attr( $slug ) . '"' . selected( (string) $value, (string) $slug, false ) . '>' . esc_html( $label ) . '</option>';
 			}
 			echo '</select>';
 		} elseif ( 'services' === $field['type'] ) {

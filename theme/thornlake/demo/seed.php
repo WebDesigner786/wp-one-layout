@@ -168,8 +168,9 @@ function thornlake_seed() {
 		'pine-hollow' => array( 'Pine Hollow', 'Sloping, shaded yards with heavy clay.', 'Mill Lane, Upper Hollow, Fern Court', 'Clay holds water and heaves in winter. We plan drainage first, and often a stepped deck instead of one level.', 'Mondays and Wednesdays', array( 'decks', 'patios' ), 'Shade keeps boards damp for longer, so we leave wider gaps for air under a deck and choose surfaces with grip for north-facing steps.' ),
 		'cedar-ridge' => array( 'Cedar Ridge', 'Newer streets, open yards and shallow rock in places.', 'North Ridge, Quarry View, Orchard Park', 'Rock can sit close to the surface. We probe before quoting, so a post hole does not become a surprise.', 'Fridays', array( 'fences', 'patios' ), 'Open yards make long, straight runs, where a post that is slightly out is easy to see. We set string lines and check levels before anything is fixed.' ),
 	);
+	$town_ids = array();
 	foreach ( $towns as $slug => $town ) {
-		thornlake_seed_post(
+		$town_ids[ $town[0] ] = thornlake_seed_post(
 			array(
 				'post_type'    => 'thornlake_location',
 				'post_name'    => $slug,
@@ -201,7 +202,7 @@ function thornlake_seed() {
 				'post_excerpt' => $project[4],
 			),
 			array(
-				'town'      => $project[1],
+				'town_id'   => $town_ids[ $project[1] ],
 				'service'   => $project[2],
 				'art'       => $project[3],
 				'brief'     => $project[5],

@@ -97,11 +97,31 @@ add_action(
 					wp_delete_post( $post->ID, true );
 				}
 				delete_option( 'tl_test_mail' );
+				$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'thornlake_slot_%'" );
 				$names = $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE '_transient_thornlake_rate_%'" );
 				foreach ( $names as $name ) {
 					delete_transient( substr( $name, strlen( '_transient_' ) ) );
 				}
 				return true;
+			}
+		);
+
+		// Pretends ten minutes have passed for every used place in the request limit.
+		$route(
+			'/expire-slots',
+			'POST',
+			function () {
+				global $wpdb;
+				$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %d WHERE option_name LIKE 'thornlake_slot_%%'", time() - 1 ) );
+				return true;
+			}
+		);
+
+		$route(
+			'/link/(?P<id>\d+)',
+			'GET',
+			function ( $request ) {
+				return get_permalink( (int) $request['id'] );
 			}
 		);
 

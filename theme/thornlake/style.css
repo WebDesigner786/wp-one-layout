@@ -1,7 +1,7 @@
 /*
 Theme Name: Thornlake
 Description: One master layout for every page type of a small outdoor contractor (demo business).
-Version: 1.0.0
+Version: 1.0.1
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
@@ -161,6 +161,7 @@ p, ul, ol, dl { margin: 0 0 1rem; }
 @media (min-width: 56rem) {
 	.site-header__bar { flex-wrap: nowrap; padding-block: 1rem; }
 	.site-nav { order: 0; width: auto; margin-left: auto; }
+	.site-header__call { order: 1; }
 	.hero--picture .hero__inner { grid-template-columns: 1fr 1fr; }
 	.split { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 	.cta__inner { grid-template-columns: 1fr auto; }

@@ -11,7 +11,7 @@ $thornlake_services = thornlake_services();
 $thornlake_service  = thornlake_field( 'service' );
 $thornlake_facts    = array_filter(
 	array(
-		__( 'Town', 'thornlake' )      => thornlake_field( 'town' ),
+		__( 'Town', 'thornlake' )      => thornlake_project_town(),
 		__( 'Service', 'thornlake' )   => isset( $thornlake_services[ $thornlake_service ] ) ? $thornlake_services[ $thornlake_service ] : '',
 		__( 'Materials', 'thornlake' ) => thornlake_field( 'materials' ),
 	)

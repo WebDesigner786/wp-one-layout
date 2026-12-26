@@ -47,6 +47,43 @@ async function nonce() {
   return html.match(/name="tl_nonce" value="([^"]+)"/)[1];
 }
 
+// Logs in to wp-admin and returns a function that submits the "add new" form of a post type.
+async function adminForms() {
+  const jar = new Map();
+  const request = async (path, options = {}) => {
+    const cookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
+    const response = await fetch(site.url + path, { redirect: 'manual', ...options, headers: { cookie } });
+    for (const line of response.headers.getSetCookie()) {
+      const [pair] = line.split(';');
+      jar.set(pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1));
+    }
+    return response;
+  };
+  jar.set('wordpress_test_cookie', 'WP%20Cookie%20check');
+  const login = await request('/wp-login.php', { method: 'POST', body: new URLSearchParams({ log: 'admin', pwd: 'password' }) });
+  assert.equal(login.status, 302, 'logged in');
+
+  return async function submit(type, title, fields, existingId) {
+    const path = existingId ? `/wp-admin/post.php?post=${existingId}&action=edit` : `/wp-admin/post-new.php?post_type=${type}`;
+    const editor = await (await request(path)).text();
+    const field = (name) => editor.match(new RegExp(`name=["']${name}["'][^>]*?value=["']([^"']+)`))[1];
+    const id = existingId ?? editor.match(/name=['"]post_ID['"][^>]*?value=['"](\d+)/)[1];
+    const body = new URLSearchParams({
+      action: 'editpost',
+      post_ID: id,
+      post_type: type,
+      _wpnonce: field('_wpnonce'),
+      thornlake_fields_nonce: field('thornlake_fields_nonce'),
+      post_title: title,
+      post_status: 'publish',
+      publish: 'Publish',
+    });
+    for (const [name, value] of fields) body.append(`thornlake_fields${name}`, value);
+    assert.equal((await request('/wp-admin/post.php', { method: 'POST', body })).status, 302);
+    return { id, editor };
+  };
+}
+
 const good = () => ({
   tl_name: "Sam O'Neil",
   tl_email: 'sam@example.com',
@@ -78,6 +115,11 @@ describe('PHP syntax', () => {
 
 describe('theme on a running WordPress', () => {
   before(async () => {
+    // TEST_SITE_URL reuses a server from scripts/test-server.mjs, so single tests run in seconds.
+    if (process.env.TEST_SITE_URL) {
+      site = { url: process.env.TEST_SITE_URL, stop() {} };
+      return;
+    }
     site = await startPlayground({ testPlugin: join(root, 'tests', 'mu-plugins', 'test-helper.php') });
     // The very first request to a new Playground server is a one-off redirect.
     await fetch(site.url, { redirect: 'manual' });
@@ -184,43 +226,16 @@ describe('theme on a running WordPress', () => {
   });
 
   test('admin: a town is added with one form and gets a finished page', async () => {
-    const jar = new Map();
-    const request = async (path, options = {}) => {
-      const cookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
-      const response = await fetch(site.url + path, { redirect: 'manual', ...options, headers: { cookie } });
-      for (const line of response.headers.getSetCookie()) {
-        const [pair] = line.split(';');
-        jar.set(pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1));
-      }
-      return response;
-    };
-    jar.set('wordpress_test_cookie', 'WP%20Cookie%20check');
-    const login = await request('/wp-login.php', { method: 'POST', body: new URLSearchParams({ log: 'admin', pwd: 'password' }) });
-    assert.equal(login.status, 302, 'logged in');
-
-    const editor = await (await request('/wp-admin/post-new.php?post_type=thornlake_location')).text();
-    assert.match(editor, /Neighbourhoods, separated by commas/);
-    const field = (name) => editor.match(new RegExp(`name=["']${name}["'][^>]*?value=["']([^"']+)`))[1];
-    const id = editor.match(/name=['"]post_ID['"][^>]*?value=['"](\d+)/)[1];
-
-    const body = new URLSearchParams({
-      action: 'editpost',
-      post_ID: id,
-      post_type: 'thornlake_location',
-      _wpnonce: field('_wpnonce'),
-      thornlake_fields_nonce: field('thornlake_fields_nonce'),
-      post_title: 'Willow Point',
-      post_status: 'publish',
-      publish: 'Publish',
-      'thornlake_fields[neighbourhoods]': 'East Quay, West Quay',
-      'thornlake_fields[ground]': 'Wet ground close to the river.',
-      'thornlake_fields[art]': '../../wp-config',
-    });
-    body.append('thornlake_fields[services][]', 'fences');
-    body.append('thornlake_fields[services][]', 'roofing');
-    assert.equal((await request('/wp-admin/post.php', { method: 'POST', body })).status, 302);
-
+    const submit = await adminForms();
+    const { id, editor } = await submit('thornlake_location', 'Willow Point', [
+      ['[neighbourhoods]', 'East Quay, West Quay'],
+      ['[ground]', 'Wet ground close to the river.'],
+      ['[art]', '../../wp-config'],
+      ['[services][]', 'fences'],
+      ['[services][]', 'roofing'],
+    ]);
     try {
+      assert.match(editor, /Neighbourhoods, separated by commas/);
       const { status, html } = await get('/areas/willow-point/');
       assert.equal(status, 200);
       assert.match(html, /<h1>Decks, fences and patios in Willow Point<\/h1>/);
@@ -228,8 +243,46 @@ describe('theme on a running WordPress', () => {
       assert.match(html, /Wet ground close to the river\./);
       assert.match(block(html, /<div class="facts">.*?<\/div>/s), /href="[^"]+\/fences\/"/);
       assert.doesNotMatch(html, /roofing|wp-config/i, 'values outside the allowed lists are dropped');
+      assert.match(block(html, /<footer class="site-footer">.*?<\/footer>/s), /Willow Point/, 'footer lists the new town');
     } finally {
       await api(`/delete/${id}`, 'POST');
+    }
+  });
+
+  test('admin: a town with an apostrophe and & lists its projects, also after a rename', async () => {
+    const submit = await adminForms();
+    const name = "Saint Anne's Port & Vale";
+    const town = await submit('thornlake_location', name, []);
+    const project = await submit('thornlake_project', 'Gate for the vale', [
+      ['[town_id]', town.id],
+      ['[town]', name],
+    ]);
+    try {
+      const path = new URL(await api(`/link/${town.id}`)).pathname;
+      const projects = (html) => html.split('<main id="main">')[1].split('</main>')[0];
+      assert.match(projects((await get(path)).html), /Gate for the vale/);
+      const areas = jsonLd((await get(path)).html)[0].areaServed;
+      assert.ok(areas.includes(name.replace("'", '\u2019')) || areas.includes(name), `plain text in JSON-LD: ${areas}`);
+
+      await submit('thornlake_location', 'Renamed Vale', [], town.id);
+      assert.match(projects((await get(path)).html), /Gate for the vale/, 'still linked after the rename');
+      assert.match((await get('/projects/gate-for-the-vale/')).html, /<dd>Renamed Vale<\/dd>/);
+    } finally {
+      await api(`/delete/${project.id}`, 'POST');
+      await api(`/delete/${town.id}`, 'POST');
+    }
+  });
+
+  test('redirects keep an encoded query string byte for byte, and never leave the site', async () => {
+    for (const query of [
+      'ref=https%3A%2F%2Fexample.org%2Fa',
+      'q=a%20b+c&tick=%E2%9C%93&empty=&a[]=1&a[]=2',
+      'x=%0d%0aSet-Cookie:%20stolen=1&next=//evil.example/&u=https://evil.example/@x',
+    ]) {
+      const { status, headers } = await get(`/gallery?${query}`);
+      assert.equal(status, 301, query);
+      assert.equal(headers.get('location'), `${site.url}/projects/?${query}`);
+      assert.equal(headers.get('set-cookie'), null);
     }
   });
 
@@ -321,6 +374,35 @@ describe('theme on a running WordPress', () => {
     for (let i = 0; i < 5; i += 1) assert.equal((await send()).status, 303, `request ${i + 1}`);
     assert.equal((await send()).status, 429);
     assert.equal((await api('/state')).requests.length, 5);
+    await api('/reset', 'POST');
+  });
+
+  test('quote form: simultaneous posts cannot get past the limit', async () => {
+    await api('/reset', 'POST');
+    const body = new URLSearchParams({ ...good(), tl_nonce: await nonce(), tl_website: '', thornlake_quote: '1' }).toString();
+    const headers = { 'content-type': 'application/x-www-form-urlencoded' };
+    const statuses = await Promise.all(
+      Array.from({ length: 16 }, async () => (await get('/contact/', { method: 'POST', body, headers })).status),
+    );
+    const { requests } = await api('/state');
+    assert.equal(statuses.filter((status) => status === 303).length, 5, statuses.join(' '));
+    assert.equal(statuses.filter((status) => status === 429).length, 11, statuses.join(' '));
+    assert.equal(requests.length, 5);
+  });
+
+  test('quote form: a place frees up ten minutes after it was used', async () => {
+    await api('/reset', 'POST');
+    for (let i = 0; i < 5; i += 1) await send();
+    assert.equal((await send()).status, 429);
+    await api('/expire-slots', 'POST');
+    assert.equal((await send()).status, 303);
+    await api('/reset', 'POST');
+  });
+
+  test('quote form: a line break counts as one character, as it does in the browser', async () => {
+    await api('/reset', 'POST');
+    const message = `${'a'.repeat(99)}\r\n`.repeat(19) + 'b'.repeat(100); // 2000 as typed, 2019 on the wire
+    assert.equal((await send({ tl_message: message })).status, 303);
     await api('/reset', 'POST');
   });
 

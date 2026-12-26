@@ -96,15 +96,6 @@ function thornlake_json_ld( array $data ) {
 add_action(
 	'wp_head',
 	function () {
-		$areas = get_posts(
-			array(
-				'post_type'      => 'thornlake_location',
-				'posts_per_page' => 50,
-				'orderby'        => 'title',
-				'order'          => 'ASC',
-			)
-		);
-
 		thornlake_json_ld(
 			array(
 				'@context'   => 'https://schema.org',
@@ -115,7 +106,7 @@ add_action(
 				'telephone'  => thornlake_business( 'phone' ),
 				'email'      => thornlake_business( 'email' ),
 				'image'      => get_template_directory_uri() . '/screenshot.png',
-				'areaServed' => wp_list_pluck( $areas, 'post_title' ),
+				'areaServed' => thornlake_town_names(),
 			)
 		);
 

@@ -22,16 +22,20 @@ Here there is one layout and reusable parts:
 
 Home, service, town, case study, blog post, contact, list and 404 pages all use the same header and footer. A test compares them.
 
-**Adding a town is one form, not a copied page.** In the admin, choose Towns, then "Add a town", type the name and fill in the fields. Towns and projects open as a plain form with every field visible. The page, its breadcrumb, its card and its entry in the structured data follow.
+**Adding a town is one form, not a copied page.** In the admin, choose Towns, then "Add a town", type the name and fill in the fields. Towns and projects open as a plain form with every field visible. The page, its breadcrumb, its card, its place in the footer and its entry in the structured data follow. A project picks its town from a list and stays linked if the town is renamed. The home page introduction is ordinary page text, so a new town is not added to that sentence by itself.
 
 ![The "add a town" form](docs/screenshots/add-a-town-form.png)
 
 ## Also included
 
-- **Quote form without a plugin.** Works without JavaScript. Nonce, honeypot, server-side validation, a limit of 5 requests per 10 minutes per address, errors tied to their fields. Each request is saved as a private post that only administrators can open, then emailed with `wp_mail`. If the email fails, the request is still saved.
-- **SEO safety.** A [301 redirect map](docs/redirects.md), one `h1` per page (an `h1` typed into the editor becomes an `h2`), titles and descriptions that step aside when Yoast SEO is active, `LocalBusiness` and `BreadcrumbList` JSON-LD.
+- **Quote form without a plugin.** Works without JavaScript. Nonce, honeypot, server-side validation, errors tied to their fields, and at most 5 accepted requests per address in any 10 minutes, also when they arrive together (each request takes one of five places through a unique database key). Each request is saved as a private post that only administrators can open, then emailed with `wp_mail`. If the email fails, the request is still saved.
+- **SEO safety.** A [301 redirect map](docs/redirects.md) that passes the query string on unchanged, one `h1` per page (an `h1` typed into the editor becomes an `h2`), titles and descriptions that step aside when Yoast SEO is active, `LocalBusiness` and `BreadcrumbList` JSON-LD.
 - **Light pages.** No JavaScript and no jQuery on the front end, no external fonts or CDNs, one stylesheet (about 10 KB before compression), SVG pictures drawn for this demo, width and height on every image.
 - **WordPress basics.** Output escaped, input sanitised, strings translatable, names prefixed `thornlake_`, no direct file access, GPL-2.0-or-later.
+
+## Data the form keeps
+
+Requests (name, email, optional phone and town, the message) stay in the site's database until an administrator deletes them. Switching to another theme hides them from the admin menu but does not remove them. They are not connected to WordPress's personal data export and erase tools. A real site should say this in its privacy policy and decide how long to keep them.
 
 ## Try it
 
@@ -52,7 +56,7 @@ The terminal prints the address. The local admin login is `admin` / `password`. 
 https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/WebDesigner786/wp-one-layout/main/blueprint.json
 ```
 
-This has **not** been tried yet, because the repository is not published. Locally, `scripts/playground.mjs` runs the same blueprint with one step changed: the theme folder is mounted and activated instead of downloaded from GitHub. Playground sends no real email, so the form stores requests but mails nothing there.
+This has **not** been tried yet, because the repository is not published. The blueprint logs the visitor in as the demo administrator there, so the "Add a town" form can be tried (the local start does not log you in). Locally, `scripts/playground.mjs` runs the same blueprint with one step changed: the theme folder is mounted and activated instead of downloaded from GitHub. Playground sends no real email, so the form stores requests but mails nothing there.
 
 The blueprint also writes a few lines of Playground-only code: Playground sets `PHP_SELF` to the requested address, which makes WordPress show the home page where it should show "not found". Normal hosting does not need it.
 
@@ -60,7 +64,7 @@ The blueprint also writes a few lines of Playground-only code: Playground sets `
 
 Run `npm test`. It starts a real WordPress and checks it over HTTP. Results on 27 December 2026 (PHP 8.3, latest WordPress, Playground CLI 3.1.72, Windows 11):
 
-**16 of 16 tests passed.**
+**21 of 21 tests passed.**
 
 - All PHP files parse (PHP's own parser through Playground; PHP itself is not installed on the test machine).
 - Ten page types: expected status, exactly one `h1` and `title`, a description, no PHP warnings or notices.
@@ -68,16 +72,17 @@ Run `npm test`. It starts a real WordPress and checks it over HTTP. Results on 2
 - One stylesheet, no scripts, no external assets, every image sized and present.
 - Structured data parses, and breadcrumbs match the visible trail.
 - Titles and descriptions step aside when Yoast is active (simulated by defining its version constant; the real plugin was not installed).
-- Old addresses answer 301 and keep the query string; unknown ones answer 404.
+- Old addresses answer 301 and keep the query string byte for byte, including encoded characters; unknown ones answer 404.
+- A town with an apostrophe and `&` in its name lists its projects, also after it is renamed.
 - A town added through the admin form gets a finished page; values outside the allowed lists are dropped.
 - Hostile text in a town's title and fields is escaped.
-- Form: good input stored privately and mailed (mail captured by the test); wrong or missing nonce, filled honeypot, empty, malformed and over-long input refused; mail failure keeps the request; sixth request refused; requests not visible to visitors.
+- Form: good input stored privately and mailed (mail captured by the test); wrong or missing nonce, filled honeypot, empty, malformed and over-long input refused; mail failure keeps the request; sixth request refused; of 16 requests sent at once exactly 5 are accepted; a place frees up after ten minutes (simulated); line breaks count as one character; requests not visible to visitors.
 
 Screenshots at 360 px and 1280 px are in [`docs/screenshots`](docs/screenshots), with no horizontal scrolling at either width. `npm run screenshots` remakes them and needs Chrome installed.
 
 ### Lighthouse (mobile, local)
 
-Home page, three runs one after another, 27 December 2026, Lighthouse 13.9.1:
+Home page, three runs one after another, 27 December 2026, Lighthouse 13.9.1, measured before a last round of small fixes (one of them a one-line header style):
 
 | Category | Runs | Median |
 |---|---|---|
@@ -93,6 +98,7 @@ Read the performance score as low. The server was WordPress in WebAssembly with 
 ## Not done, not proven
 
 - **Hosting:** never installed on a real host (Apache or Nginx with PHP and MySQL). It has only run in Playground, with SQLite.
+- **The request limit on MySQL:** tested on SQLite only. It relies on `INSERT IGNORE` and the unique key on option names.
 - **Email delivery:** never tested. The test captures the message before it is sent; a real site needs SMTP set up.
 - **The browser link:** the playground.wordpress.net address above has not been tried.
 - The menu is a list in code (filter `thornlake_nav_items`), not the WordPress Menus screen.

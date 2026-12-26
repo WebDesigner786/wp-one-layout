@@ -21,7 +21,7 @@ function thornlake_business( $key ) {
 			'name'  => 'Thornlake Outdoor Works',
 			'phone' => '(555) 555-0142',
 			'email' => 'hello@example.com',
-			'area'  => __( 'Alder Bay, Pine Hollow and Cedar Ridge', 'thornlake' ),
+			'area'  => wp_sprintf( '%l', thornlake_town_names() ),
 		)
 	);
 

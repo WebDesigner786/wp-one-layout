@@ -46,7 +46,7 @@ function thornlake_quote_values( array $input ) {
 		'phone'   => sanitize_text_field( $text( 'tl_phone' ) ),
 		'town'    => sanitize_text_field( $text( 'tl_town' ) ),
 		'service' => sanitize_key( $text( 'tl_service' ) ),
-		'message' => sanitize_textarea_field( $text( 'tl_message' ) ),
+		'message' => sanitize_textarea_field( str_replace( "\r\n", "\n", $text( 'tl_message' ) ) ),
 	);
 }
 
@@ -82,14 +82,29 @@ function thornlake_quote_errors( array $values ) {
 }
 
 /**
- * Has this address sent too many requests lately? Only a salted hash of the address is kept.
+ * Take one of this address's places for ten minutes. option_name is a unique key, so when
+ * requests arrive together the database gives each place to only one of them.
+ * Works on MySQL and on SQLite. Only a salted hash of the address is kept.
  *
- * @return string Transient key when allowed, empty string when over the limit.
+ * @return string Name of the place taken, empty when all are in use.
  */
-function thornlake_rate_key() {
-	$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-	$key = 'thornlake_rate_' . substr( wp_hash( $ip ), 0, 20 );
-	return (int) get_transient( $key ) < THORNLAKE_RATE_LIMIT ? $key : '';
+function thornlake_claim_slot() {
+	global $wpdb;
+
+	$ip     = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	$prefix = 'thornlake_slot_' . substr( wp_hash( $ip ), 0, 20 ) . '_';
+
+	// Places whose ten minutes are over become free again (for every address, so none pile up).
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s AND option_value < %d", $wpdb->esc_like( 'thornlake_slot_' ) . '%', time() ) );
+
+	for ( $number = 1; $number <= THORNLAKE_RATE_LIMIT; $number++ ) {
+		$taken = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $prefix . $number, time() + THORNLAKE_RATE_WINDOW ) );
+		if ( 1 === $taken ) {
+			return $prefix . $number;
+		}
+	}
+
+	return '';
 }
 
 /**
@@ -185,18 +200,18 @@ add_action(
 			return;
 		}
 
-		$rate_key = thornlake_rate_key();
-		if ( '' === $rate_key ) {
+		$slot = thornlake_claim_slot();
+		if ( '' === $slot ) {
 			$refuse( 429, __( 'Several requests arrived from your connection. Please wait ten minutes or call us.', 'thornlake' ) );
 			return;
 		}
 
 		if ( ! thornlake_save_quote( $values ) ) {
+			global $wpdb;
+			$wpdb->delete( $wpdb->options, array( 'option_name' => $slot ) ); // Nothing was saved: give the place back.
 			$refuse( 500, __( 'Something went wrong on our side. Please call or email us instead.', 'thornlake' ) );
 			return;
 		}
-
-		set_transient( $rate_key, (int) get_transient( $rate_key ) + 1, THORNLAKE_RATE_WINDOW );
 
 		// Redirect after posting, so a refresh does not send the request twice.
 		wp_safe_redirect( add_query_arg( 'sent', '1', get_permalink() ) . '#quote-form', 303 );

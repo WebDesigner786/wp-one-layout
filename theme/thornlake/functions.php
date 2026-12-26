@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'THORNLAKE_VERSION', '1.0.0' );
+define( 'THORNLAKE_VERSION', '1.0.1' );
 
 $thornlake_includes = array( 'setup', 'post-types', 'meta-boxes', 'layout', 'seo', 'redirects', 'quote-form' );
 

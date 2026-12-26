@@ -14,8 +14,8 @@ $thornlake_art = thornlake_field( 'art' );
 		<?php thornlake_picture( $thornlake_art, get_the_ID() ); ?>
 	</div>
 	<div class="card__body">
-		<?php if ( 'thornlake_project' === get_post_type() && thornlake_field( 'town' ) ) : ?>
-			<p class="eyebrow"><?php echo esc_html( thornlake_field( 'town' ) ); ?></p>
+		<?php if ( 'thornlake_project' === get_post_type() && thornlake_project_town() ) : ?>
+			<p class="eyebrow"><?php echo esc_html( thornlake_project_town() ); ?></p>
 		<?php endif; ?>
 		<h3 class="card__title"><a href="<?php the_permalink(); ?>"><?php echo esc_html( wp_strip_all_tags( get_the_title() ) ); ?></a></h3>
 		<p><?php echo esc_html( wp_trim_words( get_the_excerpt(), 24 ) ); ?></p>

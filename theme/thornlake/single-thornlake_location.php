@@ -38,8 +38,8 @@ get_template_part(
 		'query'  => array(
 			'post_type'      => 'thornlake_project',
 			'posts_per_page' => 3,
-			'meta_key'       => '_thornlake_town', // phpcs:ignore WordPress.DB.SlowDBQuery
-			'meta_value'     => $thornlake_town, // phpcs:ignore WordPress.DB.SlowDBQuery
+			'meta_key'       => '_thornlake_town_id', // phpcs:ignore WordPress.DB.SlowDBQuery
+			'meta_value'     => get_the_ID(), // phpcs:ignore WordPress.DB.SlowDBQuery
 		),
 	)
 );

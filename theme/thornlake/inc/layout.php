@@ -49,6 +49,28 @@ function thornlake_nav_items() {
 }
 
 /**
+ * Names of the published towns as plain text, for the footer and JSON-LD.
+ *
+ * @return string[]
+ */
+function thornlake_town_names() {
+	$towns = get_posts(
+		array(
+			'post_type'      => 'thornlake_location',
+			'posts_per_page' => 50,
+			'orderby'        => 'title',
+			'order'          => 'ASC',
+		)
+	);
+	return array_map(
+		static function ( $town ) {
+			return html_entity_decode( wp_strip_all_tags( $town->post_title ), ENT_QUOTES, 'UTF-8' );
+		},
+		$towns
+	);
+}
+
+/**
  * The request path relative to the WordPress home, with slashes trimmed and lower case.
  *
  * @return string

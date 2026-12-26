@@ -24,6 +24,7 @@ export function freePort() {
 // Locally the theme folder is mounted, so only that one step is swapped for "activate".
 export function localBlueprint() {
   const blueprint = JSON.parse(readFileSync(join(root, 'blueprint.json'), 'utf8'));
+  delete blueprint.login; // Visitors stay logged out locally; the admin login is printed by npm start.
   blueprint.steps = blueprint.steps.map((step) =>
     step.step === 'installTheme' ? { step: 'activateTheme', themeFolderName: 'thornlake' } : step,
   );

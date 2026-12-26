@@ -29,6 +29,32 @@ function thornlake_redirect_map() {
 	);
 }
 
+/**
+ * The query string byte for byte, so campaign tracking and encoded addresses survive.
+ * Anything that is not visible ASCII (spaces, line breaks, raw UTF-8) is percent-encoded,
+ * so nothing can start a new header line.
+ *
+ * @return string Without the question mark.
+ */
+function thornlake_raw_query() {
+	// REQUEST_URI is used because some servers rebuild QUERY_STRING.
+	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- encoded below.
+	$uri   = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
+	$start = strpos( $uri, '?' );
+
+	if ( false === $start ) {
+		return '';
+	}
+
+	return preg_replace_callback(
+		'/[^\x21-\x7E]/',
+		static function ( $found ) {
+			return rawurlencode( $found[0] );
+		},
+		substr( $uri, $start + 1 )
+	);
+}
+
 // Priority 1: before WordPress guesses a "close enough" address. Only 404s are redirected,
 // so an entry here can never hide a page that really exists.
 add_action(
@@ -45,13 +71,16 @@ add_action(
 			return;
 		}
 
-		$target = home_url( $map[ $path ] );
-		$query  = isset( $_SERVER['QUERY_STRING'] ) ? sanitize_text_field( wp_unslash( $_SERVER['QUERY_STRING'] ) ) : '';
+		// The destination is checked first; a query string cannot change its host or path.
+		$target = wp_validate_redirect( wp_sanitize_redirect( home_url( $map[ $path ] ) ), home_url( '/' ) );
+		$query  = thornlake_raw_query();
 		if ( '' !== $query ) {
-			$target .= '?' . $query; // Keeps campaign tracking parameters.
+			$target .= ( false === strpos( $target, '?' ) ? '?' : '&' ) . $query;
 		}
 
-		wp_safe_redirect( $target, 301, 'Thornlake' );
+		// header() and not wp_redirect(): that one deletes %0A and %0D from the address.
+		header( 'X-Redirect-By: Thornlake' );
+		header( 'Location: ' . $target, true, 301 );
 		exit;
 	},
 	1

@@ -17,7 +17,7 @@ Source of truth: `theme/thornlake/inc/redirects.php`. The addresses on the left 
 ## Rules
 
 - Only addresses that would otherwise be "page not found" are redirected, so an entry can never hide a real page.
-- Matching ignores upper and lower case and a trailing slash. The query string is kept, so campaign tracking survives.
+- Matching ignores upper and lower case and a trailing slash. The query string is passed on byte for byte (`%3A`, `%20` and the rest stay as they are), so campaign tracking survives. Only characters that are not visible ASCII, which a browser would not send unencoded, are percent-encoded.
 - Add entries with the `thornlake_redirect_map` filter, or edit the array.
 
 ## Before replacing a real site
