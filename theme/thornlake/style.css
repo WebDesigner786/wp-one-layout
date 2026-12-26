@@ -3,7 +3,7 @@ Theme Name: Thornlake
 Description: One master layout for every page type of a small outdoor contractor (demo business).
 Version: 1.0.0
 Requires at least: 6.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Author: WebDesigner786
 License: GNU General Public License v2 or later
@@ -74,6 +74,8 @@ p, ul, ol, dl { margin: 0 0 1rem; }
 
 /* Page opening */
 .hero { background: linear-gradient(180deg, var(--sand), var(--paper)); padding-block: clamp(2rem, 6vw, 4.5rem); }
+.hero:not(.hero--picture) { padding-block: clamp(1.75rem, 4vw, 2.75rem) clamp(.5rem, 2vw, 1rem); }
+.hero:not(.hero--picture) .lede { margin-bottom: 0; }
 .hero__inner { display: grid; gap: var(--gap); align-items: center; }
 .hero h1 { max-width: 18ch; }
 .lede { font-size: 1.1875rem; color: var(--muted); max-width: 36rem; }
@@ -96,6 +98,8 @@ p, ul, ol, dl { margin: 0 0 1rem; }
 .chips a:hover { border-color: var(--clay); color: var(--clay); }
 .split { display: grid; gap: var(--gap); align-items: start; }
 .prose { max-width: 44rem; }
+.wrap.prose { max-width: 72rem; }
+.wrap.prose > * { max-width: 44rem; }
 .prose > * + h2 { margin-top: 2rem; }
 .prose li { margin-bottom: .35rem; }
 .prose blockquote { margin: 1.5rem 0; padding-left: 1rem; border-left: 4px solid var(--clay); }
@@ -143,9 +147,15 @@ p, ul, ol, dl { margin: 0 0 1rem; }
 .site-footer__title { font-weight: 700; color: #fff; margin-bottom: .35rem; }
 .site-footer__demo { grid-column: 1 / -1; margin: 0; padding-top: 1rem; border-top: 1px solid #2f4d40; }
 
+@media (max-width: 39.99rem) {
+	/* Two even rows of menu links on a phone. */
+	.site-nav ul { display: grid; grid-template-columns: repeat(4, 1fr); }
+	.site-nav a { display: inline-block; }
+}
+
 @media (min-width: 40rem) {
 	.form { grid-template-columns: 1fr 1fr; }
-	.form > :not(.field), .field--message { grid-column: 1 / -1; }
+	.form > :not(.field), .field--service, .field--message { grid-column: 1 / -1; }
 }
 
 @media (min-width: 56rem) {

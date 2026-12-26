@@ -183,6 +183,56 @@ describe('theme on a running WordPress', () => {
     }
   });
 
+  test('admin: a town is added with one form and gets a finished page', async () => {
+    const jar = new Map();
+    const request = async (path, options = {}) => {
+      const cookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
+      const response = await fetch(site.url + path, { redirect: 'manual', ...options, headers: { cookie } });
+      for (const line of response.headers.getSetCookie()) {
+        const [pair] = line.split(';');
+        jar.set(pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1));
+      }
+      return response;
+    };
+    jar.set('wordpress_test_cookie', 'WP%20Cookie%20check');
+    const login = await request('/wp-login.php', { method: 'POST', body: new URLSearchParams({ log: 'admin', pwd: 'password' }) });
+    assert.equal(login.status, 302, 'logged in');
+
+    const editor = await (await request('/wp-admin/post-new.php?post_type=thornlake_location')).text();
+    assert.match(editor, /Neighbourhoods, separated by commas/);
+    const field = (name) => editor.match(new RegExp(`name=["']${name}["'][^>]*?value=["']([^"']+)`))[1];
+    const id = editor.match(/name=['"]post_ID['"][^>]*?value=['"](\d+)/)[1];
+
+    const body = new URLSearchParams({
+      action: 'editpost',
+      post_ID: id,
+      post_type: 'thornlake_location',
+      _wpnonce: field('_wpnonce'),
+      thornlake_fields_nonce: field('thornlake_fields_nonce'),
+      post_title: 'Willow Point',
+      post_status: 'publish',
+      publish: 'Publish',
+      'thornlake_fields[neighbourhoods]': 'East Quay, West Quay',
+      'thornlake_fields[ground]': 'Wet ground close to the river.',
+      'thornlake_fields[art]': '../../wp-config',
+    });
+    body.append('thornlake_fields[services][]', 'fences');
+    body.append('thornlake_fields[services][]', 'roofing');
+    assert.equal((await request('/wp-admin/post.php', { method: 'POST', body })).status, 302);
+
+    try {
+      const { status, html } = await get('/areas/willow-point/');
+      assert.equal(status, 200);
+      assert.match(html, /<h1>Decks, fences and patios in Willow Point<\/h1>/);
+      assert.match(html, /East Quay, West Quay/);
+      assert.match(html, /Wet ground close to the river\./);
+      assert.match(block(html, /<div class="facts">.*?<\/div>/s), /href="[^"]+\/fences\/"/);
+      assert.doesNotMatch(html, /roofing|wp-config/i, 'values outside the allowed lists are dropped');
+    } finally {
+      await api(`/delete/${id}`, 'POST');
+    }
+  });
+
   test('quote form: a good request is stored privately and mailed', async () => {
     await api('/reset', 'POST');
     const response = await send();

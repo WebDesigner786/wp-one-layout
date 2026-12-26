@@ -1,4 +1,5 @@
 // npm run screenshots. Uses the Chrome already installed on this computer.
+// Set SITE_URL to use a site that is already running (npm start) instead of booting one.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -12,7 +13,7 @@ const PAGES = [
 const WIDTHS = [360, 1280];
 
 mkdirSync(join(root, 'docs', 'screenshots'), { recursive: true });
-const site = await startPlayground();
+const site = process.env.SITE_URL ? { url: process.env.SITE_URL, stop() {} } : await startPlayground();
 const browser = await chromium.launch({ channel: 'chrome' });
 let failed = false;
 
@@ -46,6 +47,18 @@ try {
     }
     await page.close();
   }
+
+  // The one form an owner fills in to add a town (local demo login).
+  const admin = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await admin.goto(`${site.url}/wp-login.php`);
+  await admin.fill('#user_login', 'admin');
+  await admin.fill('#user_pass', 'password');
+  await Promise.all([admin.waitForNavigation(), admin.click('#wp-submit')]);
+  await admin.goto(`${site.url}/wp-admin/post-new.php?post_type=thornlake_location`);
+  await admin.locator('#thornlake-fields').waitFor({ timeout: 180_000 });
+  await admin.fill('#title', 'Willow Point'); // Typed for the picture only; nothing is saved.
+  await admin.locator('#wpbody-content').screenshot({ path: join(root, 'docs', 'screenshots', 'add-a-town-form.png') });
+  await admin.close();
 
   // The picture WordPress shows in Appearance > Themes.
   const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });

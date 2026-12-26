@@ -7,6 +7,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// A site that has not chosen a static home page yet gets the ordinary list of posts.
+if ( is_home() ) {
+	require get_template_directory() . '/index.php';
+	return;
+}
+
 get_header();
 the_post();
 

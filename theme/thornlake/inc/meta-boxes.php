@@ -148,6 +148,25 @@ function thornlake_sanitize_field( $value, $type ) {
 	return sanitize_text_field( $value );
 }
 
+// Towns and projects open as one plain form, with every field visible. The block editor would
+// tuck these fields into a collapsed drawer at the bottom of the screen.
+add_filter(
+	'use_block_editor_for_post_type',
+	function ( $use, $post_type ) {
+		return in_array( $post_type, array( 'thornlake_location', 'thornlake_project' ), true ) ? false : $use;
+	},
+	10,
+	2
+);
+
+// The excerpt is the line under the page title, so do not hide its box.
+add_filter(
+	'default_hidden_meta_boxes',
+	function ( $hidden ) {
+		return array_diff( $hidden, array( 'postexcerpt' ) );
+	}
+);
+
 add_action(
 	'add_meta_boxes',
 	function ( $post_type ) {

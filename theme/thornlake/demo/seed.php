@@ -164,9 +164,9 @@ function thornlake_seed() {
 	update_post_meta( $contact, '_wp_page_template', 'templates/contact.php' );
 
 	$towns = array(
-		'alder-bay'   => array( 'Alder Bay', 'Lakeside lots, sandy soil and wind off the water.', 'Harbour End, The Flats, Birch Point', 'Sandy ground near the water moves, so deck footings go deeper and patio edges get extra restraint.', 'Tuesdays and Thursdays', array( 'decks', 'fences', 'patios' ) ),
-		'pine-hollow' => array( 'Pine Hollow', 'Sloping, shaded yards with heavy clay.', 'Mill Lane, Upper Hollow, Fern Court', 'Clay holds water and heaves in winter. We plan drainage first, and often a stepped deck instead of one level.', 'Mondays and Wednesdays', array( 'decks', 'patios' ) ),
-		'cedar-ridge' => array( 'Cedar Ridge', 'Newer streets, open yards and shallow rock in places.', 'North Ridge, Quarry View, Orchard Park', 'Rock can sit close to the surface. We probe before quoting, so a post hole does not become a surprise.', 'Fridays', array( 'fences', 'patios' ) ),
+		'alder-bay'   => array( 'Alder Bay', 'Lakeside lots, sandy soil and wind off the water.', 'Harbour End, The Flats, Birch Point', 'Sandy ground near the water moves, so deck footings go deeper and patio edges get extra restraint.', 'Tuesdays and Thursdays', array( 'decks', 'fences', 'patios' ), 'Wind matters as much as soil here. Open lots by the lake suit fences with gaps between the boards, and railings that are fixed into the frame and not only onto the deck surface.' ),
+		'pine-hollow' => array( 'Pine Hollow', 'Sloping, shaded yards with heavy clay.', 'Mill Lane, Upper Hollow, Fern Court', 'Clay holds water and heaves in winter. We plan drainage first, and often a stepped deck instead of one level.', 'Mondays and Wednesdays', array( 'decks', 'patios' ), 'Shade keeps boards damp for longer, so we leave wider gaps for air under a deck and choose surfaces with grip for north-facing steps.' ),
+		'cedar-ridge' => array( 'Cedar Ridge', 'Newer streets, open yards and shallow rock in places.', 'North Ridge, Quarry View, Orchard Park', 'Rock can sit close to the surface. We probe before quoting, so a post hole does not become a surprise.', 'Fridays', array( 'fences', 'patios' ), 'Open yards make long, straight runs, where a post that is slightly out is easy to see. We set string lines and check levels before anything is fixed.' ),
 	);
 	foreach ( $towns as $slug => $town ) {
 		thornlake_seed_post(
@@ -175,6 +175,7 @@ function thornlake_seed() {
 				'post_name'    => $slug,
 				'post_title'   => $town[0],
 				'post_excerpt' => $town[1],
+				'post_content' => thornlake_seed_blocks( array( $town[6] ) ),
 			),
 			array(
 				'ground'         => $town[3],
